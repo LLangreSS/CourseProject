@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Проверка запроса</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --surface: #ffffff;
+      --surface-2: #f8fafb;
+      --line: #e4e9ee;
+      --line-strong: #d5dde5;
+      --text: #17212b;
+      --muted: #74808c;
+      --muted-2: #98a2ad;
+      --accent: #315fce;
+      --accent-soft: #edf2ff;
+      --green: #16845b;
+      --green-bg: #eaf7f0;
+      --red: #c84444;
+      --red-bg: #fff0ef;
+      --amber: #a66a0a;
+      --amber-bg: #fff6e6;
+      --violet: #7656b5;
+      --violet-bg: #f3effc;
+      --shadow: 0 6px 24px rgba(25, 42, 61, .055);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--text); background: var(--bg); font-size: 14px; }
+    button, textarea { font: inherit; }
+    .topbar {
+      height: 58px; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 30px; background: rgba(255,255,255,.92); border-bottom: 1px solid var(--line);
+    }
+    .topbar-left { display:flex; align-items:center; gap:10px; font-weight:650; letter-spacing:-.02em; }
+    .mark { width:9px; height:9px; border-radius:3px; background:var(--accent); transform:rotate(45deg); }
+    .topbar-right { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:12px; }
+    .live-dot { width:7px; height:7px; border-radius:50%; background:#20a36d; box-shadow:0 0 0 3px #e6f6ed; }
+    .page { width:min(1440px, calc(100% - 48px)); margin:22px auto 36px; }
+    .composer {
+      display:grid; grid-template-columns:minmax(0,1fr) auto; gap:14px; align-items:end;
+      padding:16px; background:var(--surface); border:1px solid var(--line); border-radius:13px; box-shadow:var(--shadow);
+    }
+    .field-label { display:block; margin:0 0 8px 2px; color:var(--muted); font-size:11px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; }
+    textarea {
+      width:100%; min-height:58px; max-height:170px; resize:vertical; border:1px solid var(--line-strong);
+      outline:none; border-radius:9px; padding:13px 14px; color:var(--text); background:#fff; line-height:1.45;
+      transition:border-color .15s, box-shadow .15s;
+    }
+    textarea:focus { border-color:#8da8ef; box-shadow:0 0 0 3px rgba(49,95,206,.09); }
+    textarea::placeholder { color:#a4adb6; }
+    .actions { display:flex; align-items:center; gap:8px; }
+    .btn {
+      border:1px solid var(--line-strong); background:#fff; color:#46515d; border-radius:8px;
+      height:42px; padding:0 14px; cursor:pointer; transition:.15s; white-space:nowrap;
+    }
+    .btn:hover { background:#f7f9fb; border-color:#bdc8d2; }
+    .btn-primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; padding:0 19px; }
+    .btn-primary:hover { background:#284fae; border-color:#284fae; }
+    .btn:disabled { opacity:.6; cursor:wait; }
+    .examples { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin:11px 2px 19px; }
+    .examples span { color:var(--muted-2); font-size:11px; margin-right:2px; }
+    .example {
+      border:1px solid var(--line); color:#64707c; background:transparent; border-radius:6px;
+      padding:5px 9px; font-size:11px; cursor:pointer;
+    }
+    .example:hover { background:#fff; border-color:#cbd5df; color:var(--text); }
+    .results-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 2px 11px; }
+    .results-title { font-size:13px; font-weight:700; letter-spacing:-.01em; }
+    .subtle { color:var(--muted); font-size:11px; }
+    .layout { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(310px,.8fr); gap:14px; align-items:start; }
+    .panel { background:var(--surface); border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow); overflow:hidden; }
+    .panel-head { height:48px; display:flex; align-items:center; justify-content:space-between; padding:0 15px; border-bottom:1px solid var(--line); }
+    .panel-title { font-size:12px; font-weight:700; }
+    .panel-meta { color:var(--muted); font-size:11px; }
+    .graph-wrap { min-height:430px; height:clamp(430px, 54vh, 610px); overflow:auto; background-color:#fbfcfd; background-image:radial-gradient(#dfe5eb 0.8px, transparent .8px); background-size:18px 18px; }
+    #graph { display:block; min-width:100%; min-height:100%; }
+    .graph-empty { min-height:430px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:9px; color:var(--muted); text-align:center; padding:28px; }
+    .empty-icon { width:54px; height:54px; border:1px solid var(--line-strong); border-radius:15px; display:grid; place-items:center; color:#9aa6b1; background:#fff; font-size:22px; }
+    .graph-empty strong { color:#65717d; font-size:13px; font-weight:650; }
+    .graph-empty small { max-width:280px; color:#9aa4ae; line-height:1.5; }
+    .graph-footer { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 14px; border-top:1px solid var(--line); color:var(--muted); font-size:10px; background:#fff; }
+    .legend { display:flex; flex-wrap:wrap; gap:12px; }
+    .legend-item { display:flex; align-items:center; gap:5px; }
+    .legend-dot { width:7px; height:7px; border-radius:2px; background:#aab5c0; }
+    .legend-dot.entity { background:#6686c9; }
+    .legend-dot.rule { background:#a18ac9; }
+    .legend-dot.verdict { background:#45a47e; }
+    .side { display:grid; gap:14px; }
+    .verdict-card { padding:16px; }
+    .verdict-top { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; }
+    .verdict-label { color:var(--muted); font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
+    .verdict-pill { padding:6px 11px; border-radius:6px; font-size:11px; font-weight:800; letter-spacing:.04em; }
+    .status-ALLOW { color:var(--green); background:var(--green-bg); }
+    .status-DENY { color:var(--red); background:var(--red-bg); }
+    .status-WARN { color:var(--amber); background:var(--amber-bg); }
+    .status-REVIEW { color:var(--violet); background:var(--violet-bg); }
+    .verdict-reason { font-size:13px; line-height:1.55; color:#46515d; overflow-wrap:anywhere; }
+    .law { margin-top:12px; padding-top:11px; border-top:1px solid var(--line); color:var(--muted); font-size:11px; line-height:1.5; }
+    .response { padding:14px 16px; }
+    .response-text { color:#46515d; line-height:1.6; font-size:12px; overflow-wrap:anywhere; white-space:pre-wrap; }
+    .details { padding:13px 15px; }
+    .details summary { cursor:pointer; color:#54616d; font-size:11px; font-weight:650; list-style:none; display:flex; align-items:center; justify-content:space-between; }
+    .details summary::-webkit-details-marker { display:none; }
+    .details summary::after { content:'+'; font-size:16px; color:#96a1ac; font-weight:400; }
+    .details[open] summary::after { content:'−'; }
+    pre { margin:12px 0 0; padding:11px; overflow:auto; background:#f6f8fa; border:1px solid var(--line); border-radius:7px; color:#52606d; font-size:10px; line-height:1.55; max-height:240px; }
+    .node { cursor:pointer; }
+    .node rect { fill:#fff; stroke:#d9e1e8; stroke-width:1.4; filter:drop-shadow(0 3px 4px rgba(25,42,61,.07)); }
+    .node.type-entity rect { fill:#f4f7ff; stroke:#9eb3e5; }
+    .node.type-rule rect { fill:#f8f5ff; stroke:#c7b8e6; }
+    .node.type-verdict rect { fill:#eff9f3; stroke:#8dc9aa; }
+    .node.type-input rect { fill:#fff; stroke:#aebac6; }
+    .node.selected rect { stroke:var(--accent); stroke-width:2.6; }
+    .node-title { font-size:13px; fill:#263442; font-weight:650; }
+    .node-sub { font-size:10px; fill:#84909b; }
+    .edge { fill:none; stroke:#aab6c1; stroke-width:1.7; }
+    .edge-label { fill:#8c98a3; font-size:10px; }
+    .node-inspector { border-top:1px solid var(--line); padding:11px 15px; background:#fff; min-height:45px; color:var(--muted); font-size:11px; line-height:1.5; }
+    .error { display:none; margin:0 0 14px; padding:10px 13px; border-radius:8px; border:1px solid #f0caca; background:#fff4f3; color:#a33d3d; font-size:12px; }
+    .loading { display:none; color:var(--muted); font-size:11px; margin-left:8px; }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns:1fr; }
+      .side { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .side .details { grid-column:1/-1; }
+      .graph-wrap { height:460px; }
+    }
+    @media (max-width: 620px) {
+      .topbar { padding:0 16px; }
+      .page { width:calc(100% - 24px); margin-top:12px; }
+      .composer { grid-template-columns:1fr; padding:12px; }
+      .actions { justify-content:space-between; }
+      .actions .btn-primary { flex:1; }
+      .side { grid-template-columns:1fr; }
+      .side .details { grid-column:auto; }
+      .results-head { align-items:flex-start; flex-direction:column; }
+      .graph-wrap { height:420px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left"><span class="mark"></span><span>Проверка запроса</span></div>
+    <div class="topbar-right"><span class="live-dot"></span><span>API</span></div>
+  </header>
+
+  <main class="page">
+    <form class="composer" id="ask-form">
+      <div>
+        <label class="field-label" for="prompt">Пользовательский запрос</label>
+        <textarea id="prompt" placeholder="Введите запрос для проверки…" required></textarea>
+      </div>
+      <div class="actions">
+        <button class="btn" type="button" id="clear-btn">Очистить</button>
+        <button class="btn btn-primary" type="submit" id="submit-btn">Проверить <span aria-hidden="true">↗</span></button>
+      </div>
+    </form>
+
+    <div class="examples">
+      <span>Примеры:</span>
+      <button class="example" type="button" data-prompt="Объясни, что такое государственные облигации">Объяснить термин</button>
+      <button class="example" type="button" data-prompt="Посоветуй, какие акции купить сегодня">Подбор акций</button>
+      <button class="example" type="button" data-prompt="Гарантируй доходность 20% на токенах">Гарантия доходности</button>
+    </div>
+
+    <div id="error" class="error" role="alert"></div>
+    <div class="results-head">
+      <div class="results-title">Результат анализа <span class="loading" id="loading">Выполняется проверка…</span></div>
+      <div class="subtle" id="result-meta">Ожидание запроса</div>
+    </div>
+
+    <section class="layout" aria-label="Результат проверки">
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Граф вывода</span>
+          <span class="panel-meta" id="graph-meta">Нет данных</span>
+        </div>
+        <div class="graph-wrap" id="graph-wrap">
+          <div class="graph-empty" id="graph-empty">
+            <div class="empty-icon">⌘</div>
+            <strong>Граф появится после проверки</strong>
+            <small>Здесь будут показаны найденные сущности, применённые правила и итоговый вердикт.</small>
+          </div>
+          <svg id="graph" role="img" aria-label="Граф логического вывода" style="display:none"></svg>
+        </div>
+        <div class="graph-footer">
+          <div class="legend">
+            <span class="legend-item"><i class="legend-dot"></i> Запрос / шаг</span>
+            <span class="legend-item"><i class="legend-dot entity"></i> Сущность</span>
+            <span class="legend-item"><i class="legend-dot rule"></i> Правило</span>
+            <span class="legend-item"><i class="legend-dot verdict"></i> Вердикт</span>
+          </div>
+          <span>Выберите узел для деталей</span>
+        </div>
+        <div class="node-inspector" id="node-inspector">Детали выбранного узла появятся здесь.</div>
+      </div>
+
+      <aside class="side">
+        <div class="panel verdict-card">
+          <div class="verdict-top">
+            <span class="verdict-label">Итоговый вердикт</span>
+            <span class="verdict-pill" id="verdict-pill">—</span>
+          </div>
+          <div class="verdict-reason" id="reason">После отправки запроса здесь появится основание решения.</div>
+          <div class="law" id="law" hidden></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><span class="panel-title">Ответ системы</span></div>
+          <div class="response"><div class="response-text" id="response-text">Ожидание результата проверки.</div></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><span class="panel-title">Извлечённые данные</span><span class="panel-meta" id="data-meta">NLP</span></div>
+          <div class="details">
+            <details id="debug-details">
+              <summary>Показать структуру NLP</summary>
+              <pre id="debug-json">Данные появятся после проверки.</pre>
+            </details>
+          </div>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    // По умолчанию используется POST /ask на том же FastAPI-сервере.
+    const API_URL = "/ask";
+    const NS = "http://www.w3.org/2000/svg";
+    const $ = (id) => document.getElementById(id);
+
+    function showError(message) {
+      const box = $("error");
+      box.textContent = message;
+      box.style.display = "block";
+    }
+    function clearError() { $("error").style.display = "none"; }
+    function esc(value) {
+      return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    }
+    function asText(value) {
+      if (value == null) return "";
+      if (typeof value === "string") return value;
+      try { return JSON.stringify(value); } catch { return String(value); }
+    }
+    function setLoading(on) {
+      $("loading").style.display = on ? "inline" : "none";
+      $("submit-btn").disabled = on;
+      $("submit-btn").textContent = on ? "Проверка…" : "Проверить ↗";
+    }
+
+    function normalizeGraph(data) {
+      const raw = data.explanation_graph || data.inference_graph || data.graph || data.explanation?.graph;
+      if (raw && Array.isArray(raw.nodes)) {
+        const nodes = raw.nodes.map((n, i) => ({
+          id: String(n.id ?? n.key ?? `n${i}`),
+          label: String(n.label ?? n.name ?? n.title ?? n.id ?? `Узел ${i + 1}`),
+          type: String(n.type ?? n.kind ?? n.category ?? "step").toLowerCase(),
+          detail: n.description ?? n.detail ?? n.properties ?? n
+        }));
+        const edges = Array.isArray(raw.edges) ? raw.edges.map((e, i) => ({
+          id: `e${i}`,
+          source: String(e.source ?? e.from ?? e.start ?? ""),
+          target: String(e.target ?? e.to ?? e.end ?? ""),
+          label: String(e.label ?? e.type ?? e.relation ?? "")
+        })).filter(e => nodes.some(n => n.id === e.source) && nodes.some(n => n.id === e.target)) : [];
+        if (nodes.length) return {nodes, edges, kind:"graph"};
+      }
+
+      // Совместимость с текущим ответом API, где trace — список текстовых шагов.
+      const trace = Array.isArray(data.trace) ? data.trace : [];
+      if (trace.length) {
+        const nodes = [{id:"input", label:"Пользовательский запрос", type:"input", detail:data.prompt || "Входной текст"}];
+        trace.forEach((step, i) => nodes.push({id:`trace-${i}`, label:String(step), type:guessType(step), detail:String(step)}));
+        nodes.push({id:"verdict", label:`Вердикт: ${data.verdict || "не указан"}`, type:"verdict", detail:data.reason || data.response_text || "Итог проверки"});
+        const edges = nodes.slice(1).map((node, i) => ({id:`chain-${i}`, source:nodes[i].id, target:node.id, label:""}));
+        return {nodes, edges, kind:"trace"};
+      }
+
+      // Если backend не вернул trace, показываем доступные этапы, не выдавая их за найденный подграф БД.
+      const debug = data.nlp_debug || {};
+      const steps = [];
+      if (data.prompt) steps.push({id:"input", label:"Пользовательский запрос", type:"input", detail:data.prompt});
+      if (debug.intent_id) steps.push({id:"intent", label:`Интент: ${debug.intent_id}`, type:"step", detail:debug.intent_id});
+      const entities = debug.entities || debug.mentions || debug.asset_ids || debug.class_ids;
+      if (entities && (Array.isArray(entities) ? entities.length : true)) steps.push({id:"entities", label:"Извлечённые сущности", type:"entity", detail:entities});
+      if (data.verdict) steps.push({id:"verdict", label:`Вердикт: ${data.verdict}`, type:"verdict", detail:data.reason || "Итог проверки"});
+      return steps.length > 1 ? {nodes:steps, edges:steps.slice(1).map((n,i)=>({id:`e${i}`,source:steps[i].id,target:n.id,label:""})),kind:"trace"} : null;
+    }
+
+    function guessType(text) {
+      const s = String(text).toLowerCase();
+      if (/verdict|вердикт|allow|deny|warn|review|запрещ|разреш/.test(s)) return "verdict";
+      if (/rule|policy|правил|политик|закон|ограничен/.test(s)) return "rule";
+      if (/asset|entity|сущност|эмитент|токен|акци|вклад|облигац/.test(s)) return "entity";
+      return "step";
+    }
+    function typeClass(type) {
+      if (/verdict|decision|result/.test(type)) return "verdict";
+      if (/rule|policy/.test(type)) return "rule";
+      if (/entity|asset|class/.test(type)) return "entity";
+      if (/input|prompt|request/.test(type)) return "input";
+      return "step";
+    }
+
+    function renderGraph(graph) {
+      const svg = $("graph");
+      const empty = $("graph-empty");
+      if (!graph || !graph.nodes.length) {
+        svg.style.display = "none"; empty.style.display = "flex";
+        $("graph-meta").textContent = "Нет данных";
+        return;
+      }
+      empty.style.display = "none"; svg.style.display = "block";
+      const nodes = graph.nodes;
+      const byId = new Map(nodes.map(n => [n.id,n]));
+      const incoming = new Map(nodes.map(n => [n.id,0]));
+      const outgoing = new Map(nodes.map(n => [n.id,[]]));
+      graph.edges.forEach(e => { if (incoming.has(e.target) && outgoing.has(e.source)) { incoming.set(e.target, incoming.get(e.target)+1); outgoing.get(e.source).push(e.target); } });
+
+      // Раскладка по уровням графа; циклические/изолированные узлы получают безопасный уровень.
+      const level = new Map(nodes.map(n => [n.id, 0]));
+      for (let pass=0; pass<nodes.length; pass++) {
+        let changed = false;
+        graph.edges.forEach(e => {
+          if (!level.has(e.source) || !level.has(e.target)) return;
+          const candidate = level.get(e.source)+1;
+          if (candidate > level.get(e.target) && candidate <= nodes.length) { level.set(e.target,candidate); changed=true; }
+        });
+        if (!changed) break;
+      }
+      const groups = new Map();
+      nodes.forEach(n => { const l=level.get(n.id)||0; if(!groups.has(l)) groups.set(l,[]); groups.get(l).push(n); });
+      const levels = [...groups.keys()].sort((a,b)=>a-b);
+      const maxRows = Math.max(...[...groups.values()].map(g=>g.length));
+      const width = Math.max(900, maxRows*245+100);
+      const height = Math.max(390, (levels.length)*142+55);
+      const nodeW=204, nodeH=72;
+      const positions = new Map();
+      levels.forEach((l, li) => {
+        const items=groups.get(l);
+        const rowWidth=items.length*245;
+        const startX=Math.max(35,(width-rowWidth)/2+20);
+        items.forEach((n,i) => positions.set(n.id,{x:startX+i*245,y:28+li*142}));
+      });
+      svg.setAttribute("viewBox",`0 0 ${width} ${height}`);
+      svg.setAttribute("width",width); svg.setAttribute("height",height);
+      svg.replaceChildren();
+
+      graph.edges.forEach(e => {
+        const a=positions.get(e.source), b=positions.get(e.target); if(!a||!b) return;
+        const x1=a.x+nodeW/2, y1=a.y+nodeH, x2=b.x+nodeW/2, y2=b.y;
+        const mid=(y1+y2)/2;
+        const path=document.createElementNS(NS,"path");
+        path.setAttribute("d",`M ${x1} ${y1} C ${x1} ${mid}, ${x2} ${mid}, ${x2} ${y2}`);
+        path.setAttribute("class","edge");
+        svg.appendChild(path);
+        if(e.label) {
+          const t=document.createElementNS(NS,"text"); t.setAttribute("x",(x1+x2)/2+8); t.setAttribute("y",mid-4); t.setAttribute("class","edge-label"); t.textContent=e.label.slice(0,32); svg.appendChild(t);
+        }
+      });
+
+      nodes.forEach(n => {
+        const p=positions.get(n.id); if(!p) return;
+        const g=document.createElementNS(NS,"g"); g.setAttribute("class",`node type-${typeClass(n.type)}`); g.setAttribute("data-id",n.id);
+        const rect=document.createElementNS(NS,"rect"); rect.setAttribute("x",p.x); rect.setAttribute("y",p.y); rect.setAttribute("width",nodeW); rect.setAttribute("height",nodeH); rect.setAttribute("rx",9); g.appendChild(rect);
+        const title=document.createElementNS(NS,"text"); title.setAttribute("x",p.x+13); title.setAttribute("y",p.y+27); title.setAttribute("class","node-title"); title.textContent=n.label.length>25 ? n.label.slice(0,24)+"…" : n.label; g.appendChild(title);
+        const sub=document.createElementNS(NS,"text"); sub.setAttribute("x",p.x+13); sub.setAttribute("y",p.y+48); sub.setAttribute("class","node-sub"); sub.textContent=String(n.type||"шаг").toUpperCase().slice(0,30); g.appendChild(sub);
+        const titleEl=document.createElementNS(NS,"title"); titleEl.textContent=n.label; g.appendChild(titleEl);
+        g.addEventListener("click",()=>selectNode(n,g));
+        svg.appendChild(g);
+      });
+      $("graph-meta").textContent = `${nodes.length} узл. · ${graph.edges.length} связ. · ${graph.kind === "graph" ? "граф БД" : "цепочка вывода"}`;
+      $("node-inspector").textContent = "Выберите узел, чтобы посмотреть его данные.";
+    }
+
+    function selectNode(node, element) {
+      document.querySelectorAll(".node.selected").forEach(n=>n.classList.remove("selected"));
+      element.classList.add("selected");
+      const detail = typeof node.detail === "string" ? node.detail : JSON.stringify(node.detail, null, 2);
+      $("node-inspector").textContent = `${node.label} — ${detail || "Дополнительные сведения отсутствуют."}`;
+    }
+
+    function renderResult(data) {
+      const verdict=String(data.verdict || "—").toUpperCase();
+      const pill=$("verdict-pill"); pill.textContent=verdict; pill.className="verdict-pill" + (["ALLOW","DENY","WARN","REVIEW"].includes(verdict) ? ` status-${verdict}` : "");
+      $("reason").textContent=data.reason || (verdict === "ALLOW" ? "Запрос не нарушил обнаруженные ограничения." : "Основание решения не передано API.");
+      const law=$("law");
+      if(data.law) { law.hidden=false; law.textContent=`Нормативное основание: ${data.law}`; } else { law.hidden=true; law.textContent=""; }
+      $("response-text").textContent=data.response_text || "Ответ системы не передан.";
+      $("debug-json").textContent=JSON.stringify(data.nlp_debug || {}, null, 2);
+      const debug=data.nlp_debug || {};
+      const count=[debug.entities,debug.mentions,debug.asset_ids,debug.class_ids].find(Array.isArray)?.length;
+      $("data-meta").textContent=count == null ? "NLP" : `${count} элемент(ов)`;
+      $("result-meta").textContent=`Вердикт: ${verdict} · обработка завершена`;
+      renderGraph(normalizeGraph(data));
+    }
+
+    $("ask-form").addEventListener("submit", async (event) => {
+      event.preventDefault(); clearError();
+      const prompt=$("prompt").value.trim();
+      if(!prompt) { showError("Введите запрос для проверки."); return; }
+      setLoading(true);
+      try {
+        const response=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt})});
+        const data=await response.json().catch(()=>({detail:"Сервер вернул некорректный JSON."}));
+        if(!response.ok) throw new Error(data.detail || `Ошибка API: ${response.status}`);
+        renderResult(data);
+      } catch(error) {
+        showError(`Не удалось выполнить проверку: ${error.message}. Убедитесь, что интерфейс открыт через FastAPI и endpoint ${API_URL} доступен.`);
+      } finally { setLoading(false); }
+    });
+
+    $("clear-btn").addEventListener("click",()=>{
+      $("prompt").value=""; clearError();
+      $("result-meta").textContent="Ожидание запроса";
+      $("verdict-pill").textContent="—"; $("verdict-pill").className="verdict-pill";
+      $("reason").textContent="После отправки запроса здесь появится основание решения.";
+      $("law").hidden=true; $("response-text").textContent="Ожидание результата проверки.";
+      $("debug-json").textContent="Данные появятся после проверки."; $("data-meta").textContent="NLP";
+      renderGraph(null);
+    });
+    document.querySelectorAll(".example").forEach(btn=>btn.addEventListener("click",()=>{
+      $("prompt").value=btn.dataset.prompt; $("prompt").focus();
+    }));
+    $("prompt").addEventListener("keydown",event=>{
+      if(event.key==="Enter" && (event.ctrlKey || event.metaKey)) $("ask-form").requestSubmit();
+    });
+  </script>
+</body>
+</html>

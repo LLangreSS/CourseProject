@@ -1,0 +1,45 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDE
+.idea/
+.vscode/
+
+# macOS
+.DS_Store
+
+# Logs
+*.log
+
+# Model weights
+weights/
+*.pt
+*.pth
+*.bin
+*.safetensors
+
+# Local databases and volumes
+neo4j_data/
+volumes/
+*.dump
+
+# Temporary files
+*.tmp

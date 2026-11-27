@@ -1,0 +1,24 @@
+[tool.poetry]
+name = "neurosymbolic-guardrail"
+version = "0.1.0"
+description = "Neuro-Symbolic Financial Guardrail for BY market"
+authors = ["Aleksei Demidov"]
+package-mode = false
+
+[tool.poetry.dependencies]
+python = ">=3.12,<4.0"
+neo4j = ">=5.26.0"
+python-dotenv = ">=1.0.0"
+gliner = ">=0.2.20"
+sentence-transformers = ">=3.0.0"
+scikit-learn = ">=1.5.0"
+rapidfuzz = ">=3.9.0"
+nltk = ">=3.9.0"
+fastapi = ">=0.115.0"
+uvicorn = ">=0.30.0"
+sentencepiece = ">=0.2.0"
+protobuf = ">=4.25.0"
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
